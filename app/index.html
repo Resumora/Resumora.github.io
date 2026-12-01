@@ -48,8 +48,8 @@
 </header>
 
 <main class="app-container">
-  <!-- Left Side: Editor Form Panel -->
-  <aside class="editor-panel no-print" aria-label="Resume Editor Form">
+  <!-- Left Side: Independent Scrollable Editor Form Panel -->
+  <aside class="editor-panel no-print" id="editorPanel" aria-label="Resume Editor Form">
     <div class="editor-heading">
       <h3><i class="fa-solid fa-sliders"></i> Resume Customizer</h3>
       <div class="save-status" id="saveStatus">
@@ -58,7 +58,7 @@
     </div>
 
     <!-- Template & Styling -->
-    <section class="editor-card">
+    <section class="editor-card" data-preview-target="atsHeader">
       <div class="card-title">
         <i class="fa-solid fa-layer-group"></i> 
         <h4>Template & Styling</h4>
@@ -92,23 +92,17 @@
 
       <label style="margin-top:14px;">Accent Theme Color</label>
       <div class="color-options">
-        <!-- Bright Electric Blue -->
         <button type="button" class="color-choice active" data-color="#2563eb" style="--color:#2563eb" title="Bright Blue"></button>
-        <!-- Vibrant Sun Orange -->
         <button type="button" class="color-choice" data-color="#ea580c" style="--color:#ea580c" title="Vibrant Orange"></button>
-        <!-- Vivid Cyan / Sky Blue -->
         <button type="button" class="color-choice" data-color="#0284c7" style="--color:#0284c7" title="Sky Blue"></button>
-        <!-- Bright Emerald Green -->
         <button type="button" class="color-choice" data-color="#059669" style="--color:#059669" title="Vivid Emerald"></button>
-        <!-- Vibrant Coral / Crimson -->
         <button type="button" class="color-choice" data-color="#e11d48" style="--color:#e11d48" title="Vivid Coral"></button>
-        <!-- Sleek Professional Dark Slate -->
         <button type="button" class="color-choice" data-color="#1e293b" style="--color:#1e293b" title="Classic Slate"></button>
       </div>
     </section>
 
     <!-- Layout & Page Precision Settings -->
-    <section class="editor-card">
+    <section class="editor-card" data-preview-target="atsHeader">
       <div class="card-title">
         <i class="fa-solid fa-ruler-combined"></i> 
         <h4>Page Precision & Margins</h4>
@@ -149,7 +143,7 @@
     </section>
 
     <!-- Contact & Identity -->
-    <section class="editor-card">
+    <section class="editor-card" data-preview-target="atsHeader">
       <div class="card-title">
         <i class="fa-regular fa-user"></i> 
         <h4>Contact & Identity</h4>
@@ -187,20 +181,23 @@
     </section>
 
     <!-- Professional Summary -->
-    <section class="editor-card">
-      <div class="card-title">
-        <i class="fa-solid fa-quote-left"></i> 
-        <h4>Professional Summary</h4>
+    <section class="editor-card" data-preview-target="summarySection">
+      <div class="section-header">
+        <div class="card-title">
+          <i class="fa-solid fa-quote-left"></i> 
+          <h4>Professional Summary</h4>
+        </div>
+        <span id="summaryWordCount" class="live-hint-badge">0 words</span>
       </div>
       <textarea id="summary" rows="4" placeholder="Brief high-impact executive summary focusing on core achievements and domain strengths..."></textarea>
     </section>
 
     <!-- Work Experience -->
-    <section class="editor-card">
+    <section class="editor-card" data-preview-target="experienceSection">
       <div class="section-header">
         <div class="card-title">
           <i class="fa-solid fa-briefcase"></i> 
-          <h4>Work Experience</h4>
+          <h4>Work Experience <span id="expCount" class="count-pill"></span></h4>
         </div>
         <button type="button" class="add-btn" id="addExperience"><i class="fa-solid fa-plus"></i> Add</button>
       </div>
@@ -208,11 +205,11 @@
     </section>
 
     <!-- Key Projects -->
-    <section class="editor-card">
+    <section class="editor-card" data-preview-target="projectsSection">
       <div class="section-header">
         <div class="card-title">
           <i class="fa-solid fa-code"></i> 
-          <h4>Key Projects</h4>
+          <h4>Key Projects <span id="projCount" class="count-pill"></span></h4>
         </div>
         <button type="button" class="add-btn" id="addProject"><i class="fa-solid fa-plus"></i> Add</button>
       </div>
@@ -220,11 +217,11 @@
     </section>
 
     <!-- Education -->
-    <section class="editor-card">
+    <section class="editor-card" data-preview-target="educationSection">
       <div class="section-header">
         <div class="card-title">
           <i class="fa-solid fa-graduation-cap"></i> 
-          <h4>Education</h4>
+          <h4>Education <span id="eduCount" class="count-pill"></span></h4>
         </div>
         <button type="button" class="add-btn" id="addEducation"><i class="fa-solid fa-plus"></i> Add</button>
       </div>
@@ -232,11 +229,11 @@
     </section>
 
     <!-- Technical Skills -->
-    <section class="editor-card">
+    <section class="editor-card" data-preview-target="skillsSection">
       <div class="section-header">
         <div class="card-title">
           <i class="fa-solid fa-bolt"></i> 
-          <h4>Technical Skills</h4>
+          <h4>Technical Skills <span id="skillCount" class="count-pill"></span></h4>
         </div>
         <button type="button" class="add-btn" id="addSkill"><i class="fa-solid fa-plus"></i> Add</button>
       </div>
@@ -244,11 +241,11 @@
     </section>
 
     <!-- Certifications -->
-    <section class="editor-card">
+    <section class="editor-card" data-preview-target="certificationSection">
       <div class="section-header">
         <div class="card-title">
           <i class="fa-solid fa-certificate"></i> 
-          <h4>Certifications</h4>
+          <h4>Certifications <span id="certCount" class="count-pill"></span></h4>
         </div>
         <button type="button" class="add-btn" id="addCertification"><i class="fa-solid fa-plus"></i> Add</button>
       </div>
@@ -256,12 +253,12 @@
     </section>
   </aside>
 
-  <!-- Right Side: Live High-Def Preview Canvas -->
-  <section class="preview-area" aria-label="Resume Live Preview">
+  <!-- Right Side: Locked Split-Screen Live High-Def Preview Canvas -->
+  <section class="preview-area" id="previewArea" aria-label="Resume Live Preview">
     <div class="preview-toolbar no-print">
       <div class="preview-info">
         <strong><i class="fa-solid fa-circle-check" style="color:#10b981;margin-right:6px;"></i> ATS Precision Canvas</strong>
-        <small>Multi-Page Overflow Protected &bullet; 100% Vector PDF</small>
+        <small>Live Split-View &bullet; 100% Vector PDF</small>
       </div>
       <div class="preview-actions">
         <div class="zoom-controls">
@@ -278,7 +275,7 @@
     <!-- Paper Canvas Wrapper -->
     <div class="resume-wrapper" id="resumeWrapper">
       <article id="resume" class="resume template-harvard margin-standard size-a4">
-        <header class="ats-header">
+        <header class="ats-header" id="atsHeader">
           <h1 id="previewName">Candidate Name</h1>
           <h2 id="previewTitle">Target Role / Title</h2>
           <div class="ats-contact" id="previewContact"></div>
@@ -317,6 +314,11 @@
     </div>
   </section>
 </main>
+
+<!-- Mobile Floating Quick-Switch Button -->
+<button type="button" id="mobilePreviewToggle" class="mobile-float-btn no-print">
+  <i class="fa-solid fa-eye"></i> <span>View Live Resume</span>
+</button>
 
 <script src="script.js"></script>
 </body>
