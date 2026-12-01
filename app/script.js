@@ -1,4 +1,5 @@
-const $ = (e) => document.querySelector(e); const $$ = (e) => [...document.querySelectorAll(e)];
+const $ = (e) => document.querySelector(e);
+const $$ = (e) => [...document.querySelectorAll(e)];
 
 const escapeHTML = (e = "") =>
   String(e)
@@ -510,20 +511,75 @@ const sampleProfiles = {
   }
 };
 
-// Default fallback data (Generic Placeholder)
+// Default fallback data
 const defaultData = sampleProfiles["network-engineer"];
 
 let resumeData = JSON.parse(JSON.stringify(defaultData));
 let currentZoom = 1;
+let activeTargetId = "";
+let saveTimer = null;
 
 const setValue = (id, val) => {
   const el = document.getElementById(id);
   if (el) el.value = val || "";
 };
 
+// DHTML: Smoothly sync right preview pane to active editor section & highlight it
+function syncPreviewToSection(targetId) {
+  if (!targetId) return;
+  const previewArea = document.getElementById("previewArea");
+  const targetEl = document.getElementById(targetId);
+  if (!previewArea || !targetEl) return;
+
+  if (activeTargetId !== targetId) {
+    $$(".dhtml-active-section").forEach((el) => el.classList.remove("dhtml-active-section"));
+    targetEl.classList.add("dhtml-active-section");
+    activeTargetId = targetId;
+
+    // Only auto-scroll on desktop split-view
+    if (window.innerWidth > 1080) {
+      const toolbarHeight = 76;
+      const areaRect = previewArea.getBoundingClientRect();
+      const targetRect = targetEl.getBoundingClientRect();
+      const scrollOffset = previewArea.scrollTop + (targetRect.top - areaRect.top) - toolbarHeight;
+
+      previewArea.scrollTo({
+        top: Math.max(0, scrollOffset),
+        behavior: "smooth"
+      });
+    }
+  }
+}
+
+// DHTML: Live counters for Summary words & dynamic sections
+function updateLiveCounters() {
+  const words = (resumeData.summary || "").trim().split(/\s+/).filter(Boolean).length;
+  const wordBadge = document.getElementById("summaryWordCount");
+  if (wordBadge) {
+    wordBadge.textContent = `${words} word${words === 1 ? "" : "s"}`;
+    wordBadge.classList.toggle("good", words >= 20);
+  }
+
+  const countMap = [
+    ["expCount", resumeData.experience],
+    ["projCount", resumeData.projects],
+    ["eduCount", resumeData.education],
+    ["skillCount", resumeData.skills],
+    ["certCount", resumeData.certifications]
+  ];
+
+  countMap.forEach(([id, list]) => {
+    const el = document.getElementById(id);
+    if (el) {
+      const len = Array.isArray(list) ? list.length : 0;
+      el.textContent = len > 0 ? `(${len})` : "";
+    }
+  });
+}
+
 // Real-time ATS Parser & Scoring Engine
 function calculateATSScore() {
-  let score = 40; // Base score
+  let score = 40;
   if (resumeData.fullName && resumeData.fullName.trim().length > 2) score += 10;
   if (resumeData.email && resumeData.email.includes("@")) score += 10;
   if (resumeData.phone && resumeData.phone.trim().length > 6) score += 10;
@@ -880,6 +936,7 @@ function updatePreview() {
   }
 
   calculateATSScore();
+  updateLiveCounters();
 }
 
 function triggerHighDefPrint() {
@@ -907,8 +964,11 @@ function saveData() {
     localStorage.setItem("jobcv-data-v6", JSON.stringify(resumeData));
     const status = document.getElementById("saveStatus");
     if (status) {
-      status.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>Auto-saved</span>';
-      status.style.opacity = "1";
+      status.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> <span>Saving...</span>';
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        status.innerHTML = '<i class="fa-solid fa-circle-check"></i> <span>Auto-saved</span>';
+      }, 350);
     }
   } catch (err) {}
 }
@@ -957,13 +1017,25 @@ document.getElementById("jobSampleSelect")?.addEventListener("change", (e) => {
     renderAllEditors();
     updatePreview();
     saveData();
+    syncPreviewToSection("atsHeader");
   }
 });
 
-// Global Event Handlers
+// DHTML Active Section Sync on Focus
+document.addEventListener("focusin", (e) => {
+  const card = e.target?.closest?.(".editor-card[data-preview-target]");
+  if (card) {
+    syncPreviewToSection(card.dataset.previewTarget);
+  }
+});
+
+// Global Event Handlers (Live DOM Updates)
 document.addEventListener("input", (e) => {
   const t = e.target;
   if (!t) return;
+
+  const card = t.closest?.(".editor-card[data-preview-target]");
+  if (card) syncPreviewToSection(card.dataset.previewTarget);
 
   if (["fullName", "jobTitle", "email", "phone", "location", "linkedin", "github", "summary"].includes(t.id)) {
     resumeData[t.id] = t.value;
@@ -1029,13 +1101,15 @@ document.addEventListener("click", (e) => {
   }
 });
 
-// Add Item Buttons
+// Add Item Buttons (Auto-focuses new input & syncs preview)
 document.getElementById("addExperience")?.addEventListener("click", () => {
   if (!resumeData.experience) resumeData.experience = [];
   resumeData.experience.push({ position: "", company: "", location: "", start: "2024 – Present", bullets: "" });
   renderExperienceEditor();
   updatePreview();
   saveData();
+  syncPreviewToSection("experienceSection");
+  $("#experienceList .dynamic-item:last-child input")?.focus();
 });
 
 document.getElementById("addEducation")?.addEventListener("click", () => {
@@ -1044,6 +1118,8 @@ document.getElementById("addEducation")?.addEventListener("click", () => {
   renderEducationEditor();
   updatePreview();
   saveData();
+  syncPreviewToSection("educationSection");
+  $("#educationList .dynamic-item:last-child input")?.focus();
 });
 
 document.getElementById("addSkill")?.addEventListener("click", () => {
@@ -1052,6 +1128,8 @@ document.getElementById("addSkill")?.addEventListener("click", () => {
   renderSkillsEditor();
   updatePreview();
   saveData();
+  syncPreviewToSection("skillsSection");
+  $("#skillsList .dynamic-item:last-child input")?.focus();
 });
 
 document.getElementById("addProject")?.addEventListener("click", () => {
@@ -1060,6 +1138,8 @@ document.getElementById("addProject")?.addEventListener("click", () => {
   renderProjectsEditor();
   updatePreview();
   saveData();
+  syncPreviewToSection("projectsSection");
+  $("#projectsList .dynamic-item:last-child input")?.focus();
 });
 
 document.getElementById("addCertification")?.addEventListener("click", () => {
@@ -1068,20 +1148,39 @@ document.getElementById("addCertification")?.addEventListener("click", () => {
   renderCertificationsEditor();
   updatePreview();
   saveData();
+  syncPreviewToSection("certificationSection");
+  $("#certificationsList .dynamic-item:last-child input")?.focus();
 });
 
 // Zoom Button Listeners
 document.getElementById("zoomInBtn")?.addEventListener("click", () => {
   if (currentZoom < 1.3) {
-    currentZoom += 0.1;
+    currentZoom = Math.round((currentZoom + 0.1) * 10) / 10;
     applyZoom();
   }
 });
 
 document.getElementById("zoomOutBtn")?.addEventListener("click", () => {
   if (currentZoom > 0.6) {
-    currentZoom -= 0.1;
+    currentZoom = Math.round((currentZoom - 0.1) * 10) / 10;
     applyZoom();
+  }
+});
+
+// Mobile Floating Quick-Switch Button
+document.getElementById("mobilePreviewToggle")?.addEventListener("click", () => {
+  const preview = document.getElementById("previewArea");
+  const editor = document.getElementById("editorPanel");
+  const btn = document.getElementById("mobilePreviewToggle");
+  if (!preview || !editor || !btn) return;
+
+  const previewRect = preview.getBoundingClientRect();
+  if (previewRect.top > 120) {
+    preview.scrollIntoView({ behavior: "smooth" });
+    btn.innerHTML = '<i class="fa-solid fa-pen"></i> <span>Back to Editor</span>';
+  } else {
+    editor.scrollIntoView({ behavior: "smooth" });
+    btn.innerHTML = '<i class="fa-solid fa-eye"></i> <span>View Live Resume</span>';
   }
 });
 
@@ -1095,6 +1194,7 @@ document.getElementById("clearBtn")?.addEventListener("click", () => {
     loadFormData();
     renderAllEditors();
     updatePreview();
+    syncPreviewToSection("atsHeader");
   }
 });
 
